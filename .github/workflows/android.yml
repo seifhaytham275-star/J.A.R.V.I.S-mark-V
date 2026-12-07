@@ -1,4 +1,4 @@
-name: Android APK
+name: JARVIS MARK VI Android APK
 
 on:
   push:
@@ -12,50 +12,29 @@ permissions:
 
 jobs:
   build:
-    name: Build original JARVIS APK
+    name: Build JARVIS MARK VI
     runs-on: ubuntu-latest
-
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Extract original project archive
-        run: |
-          if [ ! -f jarvis-main.zip ]; then
-            echo "::error::Upload the supplied project as jarvis-main.zip to the repository root."
-            exit 1
-          fi
-          mkdir -p /tmp/jarvis-source
-          unzip -q jarvis-main.zip -d /tmp/jarvis-source
-          test -f /tmp/jarvis-source/jarvis-main/settings.gradle.kts
-          cp -a /tmp/jarvis-source/jarvis-main/. .
-          rm -f app/src/main/java/app/jarvis/HomeActivity.java
-          chmod +x gradlew
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Install Android SDK packages
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" --licenses
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+      - uses: gradle/actions/setup-gradle@v4
         with:
-          packages: "platform-tools"
-
-      - name: Install Android platform
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
-
-      - name: Set up Gradle cache
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Run unit tests and build APK
-        run: ./gradlew --no-daemon test assembleDebug
-
-      - name: Upload original JARVIS APK
-        uses: actions/upload-artifact@v4
+          gradle-version: "8.9"
+      - name: Build debug APK
+        run: gradle --no-daemon test :app:assembleDebug
+      - uses: actions/upload-artifact@v4
         with:
-          name: JARVIS-Mark-V-original-debug-APK
+          name: JARVIS-MARK-VI-debug-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
